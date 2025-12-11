@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PZEM-017 Power Monitor Dashboard</title>
     <style>
+        /* [CSS styling tetap sama] */
+        /* ... (Biarkan semua CSS di sini tetap seperti sebelumnya) ... */
         /* Modern & Futuristic Base Styling */
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -136,9 +138,10 @@
     <script>
         // Configuration
         const MQTT_BROKER = 'test.mosquitto.org';
-        const MQTT_PORT = 8080; // Use 8080 for WebSockets
+        // PERBAIKAN: Menggunakan port WSS (WebSocket Secure) yaitu 443
+        const MQTT_PORT = 443; 
         const MQTT_TOPIC_PREFIX = 'pzem';
-        const clientId = 'web_client_' + parseInt(Math.random() * 100, 10);
+        const clientId = 'web_client_' + parseInt(Math.random() * 10000, 10); // Tambahkan angka random lebih banyak
 
         // UI Elements
         const statusDisplay = document.getElementById('status');
@@ -150,6 +153,7 @@
         };
 
         // MQTT Client Setup
+        // Perhatikan, di Paho kita hanya perlu menyetel useSSL=true, tidak perlu mengubah URL broker
         const client = new Paho.MQTT.Client(MQTT_BROKER, MQTT_PORT, "/ws", clientId);
 
         client.onConnectionLost = onConnectionLost;
@@ -159,8 +163,8 @@
         client.connect({
             onSuccess: onConnect,
             onFailure: onFailure,
-            // For websockets, we need to specify a path if not standard
-            useSSL: false
+            // PERBAIKAN UTAMA: Mengaktifkan SSL (Secure WebSocket)
+            useSSL: true 
         });
 
         function onConnect() {
@@ -178,13 +182,13 @@
 
         function onFailure(responseObject) {
             statusDisplay.innerText = `Failed to connect: ${responseObject.errorMessage}`;
-            console.log("Connection failed:", responseObject.errorMessage);
+            console.error("Connection failed:", responseObject.errorMessage);
         }
 
         function onConnectionLost(responseObject) {
             if (responseObject.errorCode !== 0) {
                 statusDisplay.innerText = "Connection Lost: " + responseObject.errorMessage;
-                console.log("Connection Lost:", responseObject.errorMessage);
+                console.error("Connection Lost:", responseObject.errorMessage);
             }
         }
 
@@ -201,16 +205,16 @@
 
             // Determine which metric this is and update the display
             if (topic.endsWith("/voltage") && displays.voltage) {
-                // Voltage has 2 decimal places (e.g., 220.12)
+                // Voltage
                 displays.voltage.innerText = payload.value.toFixed(2);
             } else if (topic.endsWith("/current") && displays.current) {
-                // Current has 3 decimal places (e.g., 1.234)
+                // Current
                 displays.current.innerText = payload.value.toFixed(3);
             } else if (topic.endsWith("/power") && displays.power) {
-                // Power has 1 decimal place (e.g., 500.5)
+                // Power
                 displays.power.innerText = payload.value.toFixed(1);
             } else if (topic.endsWith("/energy") && displays.energy) {
-                // Energy has 3 decimal places (e.g., 100.123)
+                // Energy
                 displays.energy.innerText = payload.value.toFixed(3);
             }
         }
